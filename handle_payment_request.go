@@ -54,7 +54,7 @@ func (svc *Service) HandlePayInvoiceEvent(ctx context.Context, request *Nip47Req
 		}, ss)
 	}
 
-	hasPermission, code, message := svc.hasPermission(&app, event, request.Method, &paymentRequest)
+	hasPermission, code, message := svc.hasPermission(&app, event, request.Method, paymentRequest.MSatoshi)
 
 	if !hasPermission {
 		svc.Logger.WithFields(logrus.Fields{
