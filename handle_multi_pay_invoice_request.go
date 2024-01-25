@@ -29,7 +29,7 @@ func (svc *Service) HandleMultiPayInvoiceEvent(ctx context.Context, sub *nostr.S
 		return
 	}
 
-	multiPayParams := &Nip47MultiPayParams{}
+	multiPayParams := &Nip47MultiPayInvoiceParams{}
 	err = json.Unmarshal(request.Params, multiPayParams)
 	if err != nil {
 		svc.Logger.WithFields(logrus.Fields{
@@ -64,7 +64,7 @@ func (svc *Service) HandleMultiPayInvoiceEvent(ctx context.Context, sub *nostr.S
 				// TODO: Decide what to do if id is empty
 				dTag := []string{"d", invoiceInfo.Id}
 				resp, err := svc.createResponse(event, Nip47Response{
-					ResultType: NIP_47_MULTI_PAY_INVOICE_METHOD,
+					ResultType: request.Method,
 					Error: &Nip47Error{
 						Code:    NIP_47_ERROR_INTERNAL,
 						Message: fmt.Sprintf("Failed to decode bolt11 invoice: %s", err.Error()),
@@ -100,7 +100,7 @@ func (svc *Service) HandleMultiPayInvoiceEvent(ctx context.Context, sub *nostr.S
 				}).Errorf("App does not have permission: %s %s", code, message)
 
 				resp, err := svc.createResponse(event, Nip47Response{
-					ResultType: NIP_47_MULTI_PAY_INVOICE_METHOD,
+					ResultType: request.Method,
 					Error: &Nip47Error{
 						Code:    code,
 						Message: message,
@@ -146,12 +146,12 @@ func (svc *Service) HandleMultiPayInvoiceEvent(ctx context.Context, sub *nostr.S
 					"appId":     app.ID,
 					"bolt11":    bolt11,
 				}).Infof("Failed to send payment: %v", err)
-				// TODO: What to do here?
+				// TODO: https://github.com/getAlby/nostr-wallet-connect/issues/231
 				nostrEvent.State = NOSTR_EVENT_STATE_HANDLER_ERROR
 				svc.db.Save(&nostrEvent)
 
 				resp, err := svc.createResponse(event, Nip47Response{
-					ResultType: NIP_47_MULTI_PAY_INVOICE_METHOD,
+					ResultType: request.Method,
 					Error: &Nip47Error{
 						Code:    NIP_47_ERROR_INTERNAL,
 						Message: fmt.Sprintf("Something went wrong while paying invoice: %s", err.Error()),
@@ -170,12 +170,12 @@ func (svc *Service) HandleMultiPayInvoiceEvent(ctx context.Context, sub *nostr.S
 				return
 			}
 			payment.Preimage = &preimage
-			// TODO: What to do here?
+			// TODO: https://github.com/getAlby/nostr-wallet-connect/issues/231
 			nostrEvent.State = NOSTR_EVENT_STATE_HANDLER_EXECUTED
 			svc.db.Save(&nostrEvent)
 			svc.db.Save(&payment)
 			resp, err := svc.createResponse(event, Nip47Response{
-				ResultType: NIP_47_MULTI_PAY_INVOICE_METHOD,
+				ResultType: request.Method,
 				Result: Nip47PayResponse{
 					Preimage: preimage,
 				},
