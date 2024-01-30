@@ -4,12 +4,14 @@ import { useCSRF } from "src/hooks/useCSRF";
 import { request } from "src/utils/request";
 import ConnectButton from "src/components/ConnectButton";
 import { handleRequestError } from "src/utils/handleRequestError";
+import { useInfo } from "src/hooks/useInfo";
 
 export default function Start() {
   const [unlockPassword, setUnlockPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const navigate = useNavigate();
   const { data: csrf } = useCSRF();
+  const { mutate: refetchInfo } = useInfo();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,6 +31,7 @@ export default function Start() {
         }),
       });
       console.log({ res });
+      await refetchInfo();
 
       navigate("/apps");
     } catch (error) {
