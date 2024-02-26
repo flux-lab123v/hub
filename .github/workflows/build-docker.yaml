@@ -1,4 +1,4 @@
-name: Multiplatform Docker build & push
+name: Linux-amd64 Docker build & push
 on:
   push:
   release:
@@ -26,9 +26,7 @@ jobs:
         with:
           image: ${{ env.IMAGENAME }}
           registry: ${{ env.REGISTRY }}
-          multiPlatform: true
           platform: linux/amd64
-          #platform: linux/amd64,linux/arm64
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
           addLatest: ${{ github.ref == 'refs/heads/master' }}
