@@ -10,7 +10,10 @@ export function AppsRedirect() {
   const navigate = useNavigate();
 
   React.useEffect(() => {
-    if (!info || (info.running && info.unlocked)) {
+    if (!info) {
+      return;
+    }
+    if (info.running && info.unlocked) {
       window.localStorage.removeItem(localStorageKeys.returnTo);
       return;
     }
