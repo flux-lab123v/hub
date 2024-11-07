@@ -54,7 +54,7 @@ func TestCreateResponse(t *testing.T) {
 
 	nip47svc := NewNip47Service(svc.DB, svc.Cfg, svc.Keys, svc.EventPublisher)
 
-	res, err := nip47svc.CreateResponse(reqEvent, nip47Response, nostr.Tags{}, ss)
+	res, err := nip47svc.CreateResponse(reqEvent, nip47Response, nostr.Tags{}, ss, svc.Keys.GetNostrSecretKey())
 	assert.NoError(t, err)
 	assert.Equal(t, reqPubkey, res.Tags.GetFirst([]string{"p"}).Value())
 	assert.Equal(t, reqEvent.ID, res.Tags.GetFirst([]string{"e"}).Value())
@@ -120,9 +120,6 @@ func TestHandleResponse_WithPermission(t *testing.T) {
 
 	assert.NotNil(t, relay.PublishedEvent)
 	assert.NotEmpty(t, relay.PublishedEvent.Content)
-
-	ss, err = nip04.ComputeSharedSecret(svc.Keys.GetNostrPublicKey(), reqPrivateKey)
-	assert.NoError(t, err)
 
 	decrypted, err := nip04.Decrypt(relay.PublishedEvent.Content, ss)
 	assert.NoError(t, err)
@@ -242,9 +239,6 @@ func TestHandleResponse_NoPermission(t *testing.T) {
 	assert.NotNil(t, relay.PublishedEvent)
 	assert.NotEmpty(t, relay.PublishedEvent.Content)
 
-	ss, err = nip04.ComputeSharedSecret(svc.Keys.GetNostrPublicKey(), reqPrivateKey)
-	assert.NoError(t, err)
-
 	decrypted, err := nip04.Decrypt(relay.PublishedEvent.Content, ss)
 	assert.NoError(t, err)
 
@@ -299,23 +293,8 @@ func TestHandleResponse_NoApp(t *testing.T) {
 
 	nip47svc.HandleEvent(context.TODO(), relay, reqEvent, svc.LNClient)
 
-	assert.NotNil(t, relay.PublishedEvent)
-	assert.NotEmpty(t, relay.PublishedEvent.Content)
-
-	ss, err = nip04.ComputeSharedSecret(svc.Keys.GetNostrPublicKey(), reqPrivateKey)
-	assert.NoError(t, err)
-
-	decrypted, err := nip04.Decrypt(relay.PublishedEvent.Content, ss)
-	assert.NoError(t, err)
-
-	unmarshalledResponse := models.Response{}
-
-	err = json.Unmarshal([]byte(decrypted), &unmarshalledResponse)
-	assert.NoError(t, err)
-	assert.Nil(t, unmarshalledResponse.Result)
-	assert.Equal(t, "", unmarshalledResponse.ResultType)
-	assert.Equal(t, "UNAUTHORIZED", unmarshalledResponse.Error.Code)
-	assert.Equal(t, "The public key does not have a wallet connected.", unmarshalledResponse.Error.Message)
+	// it shouldn't return anything for an invalid app key
+	assert.Nil(t, relay.PublishedEvent)
 }
 
 func TestHandleResponse_IncorrectPubkey(t *testing.T) {
@@ -330,7 +309,7 @@ func TestHandleResponse_IncorrectPubkey(t *testing.T) {
 
 	reqPrivateKey2 := nostr.GeneratePrivateKey()
 
-	app, _, err := tests.CreateAppWithPrivateKey(svc, reqPrivateKey)
+	app, ss, err := tests.CreateAppWithPrivateKey(svc, reqPrivateKey)
 	assert.NoError(t, err)
 
 	appPermission := &db.AppPermission{
@@ -339,9 +318,6 @@ func TestHandleResponse_IncorrectPubkey(t *testing.T) {
 		Scope: constants.GET_BALANCE_SCOPE,
 	}
 	err = svc.DB.Create(appPermission).Error
-	assert.NoError(t, err)
-
-	_, ss, err := tests.CreateAppWithPrivateKey(svc, reqPrivateKey2)
 	assert.NoError(t, err)
 
 	content := map[string]interface{}{
